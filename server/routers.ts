@@ -94,6 +94,107 @@ export const appRouter = router({
 
   // Chat/Hunting
   hunting: router({
+    chat: protectedProcedure
+      .input(z.object({
+        sessionId: z.number(),
+        message: z.string(),
+        target: z.string()
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { sessionId, message, target } = input;
+        
+        // Salvar mensagem do usuário
+        await db.createChatMessage({
+          sessionId,
+          role: "user",
+          content: message,
+          messageType: "chat"
+        });
+        
+        // Buscar histórico
+        const history = await db.getChatMessagesBySessionId(sessionId);
+        const session = await db.getSessionById(sessionId);
+        
+        if (!session) {
+          throw new Error("Sessão não encontrada");
+        }
+        
+        // Determinar se é descrição inicial, output ou pergunta
+        const isLikelyOutput = message.length > 200 || 
+          message.includes("PORT") || 
+          message.includes("open") || 
+          message.includes("closed") ||
+          message.includes("filtered") ||
+          message.includes("Starting") ||
+          message.includes("Nmap") ||
+          message.includes("scan");
+        
+        let aiResponse: string;
+        
+        if (isLikelyOutput && history.length > 1) {
+          // É um output, analisar
+          const lastAssistantMsg = [...history].reverse().find(h => h.role === "assistant");
+          const lastCommand = lastAssistantMsg?.content.match(/```(?:bash|sh)?\n([\s\S]*?)```/)?.[1]?.trim() || "";
+          
+          const analysis = await analyzeCommandOutput(lastCommand, message, target);
+          
+          if (analysis.vulnerabilityDetected && analysis.vulnerability) {
+            await db.createVulnerability({
+              sessionId,
+              programId: session.programId,
+              userId: ctx.user.id,
+              title: `${analysis.vulnerability.type} encontrado`,
+              type: analysis.vulnerability.type,
+              severity: analysis.vulnerability.severity,
+              status: "potential",
+              description: analysis.vulnerability.description,
+              poc: analysis.vulnerability.poc,
+              affectedUrl: target,
+              cvssScore: analysis.vulnerability.cvssScore,
+              remediation: analysis.vulnerability.remediation
+            });
+          }
+          
+          const nextCommandMatch = analysis.nextSteps.match(/```(?:bash|sh)?\n([\s\S]*?)```/);
+          const nextCommandExtracted = nextCommandMatch ? nextCommandMatch[1].trim() : "";
+          
+          aiResponse = `## Análise do Output\n\n${analysis.nextSteps}${nextCommandExtracted ? "\n\n### Próximo Comando\n\n\`\`\`bash\n" + nextCommandExtracted + "\n\`\`\`" : ""}`;
+        } else {
+          // É descrição inicial ou pergunta, gerar comando
+          let scope: { inScope: string[], outOfScope: string[] } = { inScope: [target], outOfScope: [] };
+          if (session.programId) {
+            const program = await db.getProgramById(session.programId);
+            if (program) {
+              scope = program.scope as { inScope: string[], outOfScope: string[] };
+            }
+          }
+          const attackVectorsTested = (session.attackVectors as string[]) || [];
+          
+          const result = await analyzeTargetAndGenerateCommand(
+            target,
+            scope,
+            history.map(h => ({ role: h.role as "user" | "assistant", content: h.content })),
+            attackVectorsTested
+          );
+          
+          if (!attackVectorsTested.includes(result.attackVector)) {
+            await db.updateSessionAttackVectors(sessionId, [...attackVectorsTested, result.attackVector]);
+          }
+          
+          aiResponse = `${result.explanation}\n\n### Comando Sugerido\n\n\`\`\`bash\n${result.command}\n\`\`\`\n\n**Vetor de Ataque**: ${result.attackVector}\n\nExecute este comando no seu Kali Linux e cole o output completo aqui para eu analisar.`;
+        }
+        
+        // Salvar resposta da IA
+        await db.createChatMessage({
+          sessionId,
+          role: "assistant",
+          content: aiResponse,
+          messageType: "chat"
+        });
+        
+        return { success: true };
+      }),
+
     generateCommand: protectedProcedure
       .input(z.object({
         sessionId: z.number(),

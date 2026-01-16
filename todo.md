@@ -48,3 +48,12 @@
 - [x] Testes de geração de comandos
 - [x] Testes de análise de outputs
 - [ ] Testes de geração de relatórios
+
+## Mudança Solicitada - Chat Conversacional
+- [x] Refatorar interface para chat contínuo estilo ChatGPT
+- [x] Remover botões separados de "Gerar Comando" e "Enviar Output"
+- [x] Implementar input único de chat onde usuário conversa naturalmente
+- [x] IA responde com comandos, análises e próximos passos no fluxo da conversa
+- [x] Manter histórico visual de toda a conversa
+- [x] Permitir copiar comandos sugeridos pela IA
+- [x] Fluxo natural: usuário descreve alvo → IA sugere comando → usuário cola output → IA analisa → continua conversa

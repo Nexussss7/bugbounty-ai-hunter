@@ -1,0 +1,1 @@
+ALTER TABLE `chatMessages` MODIFY COLUMN `messageType` enum('command','output','analysis','description','chat') NOT NULL;

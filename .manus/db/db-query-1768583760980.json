@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE `chatMessages` MODIFY COLUMN `messageType` enum('command','output','analysis','description','chat') NOT NULL;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user iS7qE8TfEmgVtb4.43e9d1b508c8 --database KnVxTb73JY6UmXLs34Z33W --execute ALTER TABLE `chatMessages` MODIFY COLUMN `messageType` enum('command','output','analysis','description','chat') NOT NULL;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 514
+}

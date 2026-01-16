@@ -29,6 +29,13 @@
       "when": 1768580473997,
       "tag": "0003_known_malcolm_colcord",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1768583749704,
+      "tag": "0004_jittery_mister_fear",
+      "breakpoints": true
     }
   ]
 }

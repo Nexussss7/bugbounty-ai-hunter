@@ -62,7 +62,7 @@ export const chatMessages = mysqlTable("chatMessages", {
   sessionId: int("sessionId").notNull(),
   role: mysqlEnum("role", ["user", "assistant", "system"]).notNull(),
   content: text("content").notNull(),
-  messageType: mysqlEnum("messageType", ["command", "output", "analysis", "description"]).notNull(),
+  messageType: mysqlEnum("messageType", ["command", "output", "analysis", "description", "chat"]).notNull(),
   metadata: json("metadata").$type<{ 
     commandExecuted?: boolean;
     vulnerabilityDetected?: boolean;

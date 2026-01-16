@@ -1,6 +1,13 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, users,
+  programs, InsertProgram,
+  sessions, InsertSession,
+  chatMessages, InsertChatMessage,
+  vulnerabilities, InsertVulnerability,
+  reports, InsertReport
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +96,133 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Programs
+export async function createProgram(program: InsertProgram) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(programs).values(program);
+  return result;
+}
+
+export async function getProgramsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(programs).where(eq(programs.userId, userId)).orderBy(desc(programs.createdAt));
+}
+
+export async function getProgramById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(programs).where(eq(programs.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+// Sessions
+export async function createSession(session: InsertSession) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(sessions).values(session);
+  return result;
+}
+
+export async function getSessionsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(sessions).where(eq(sessions.userId, userId)).orderBy(desc(sessions.createdAt));
+}
+
+export async function getSessionById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(sessions).where(eq(sessions.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateSessionStatus(id: number, status: "active" | "paused" | "completed" | "archived") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(sessions).set({ status }).where(eq(sessions.id, id));
+}
+
+export async function updateSessionAttackVectors(id: number, attackVectors: string[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(sessions).set({ attackVectors }).where(eq(sessions.id, id));
+}
+
+// Chat Messages
+export async function createChatMessage(message: InsertChatMessage) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(chatMessages).values(message);
+  return result;
+}
+
+export async function getChatMessagesBySessionId(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(chatMessages).where(eq(chatMessages.sessionId, sessionId)).orderBy(chatMessages.createdAt);
+}
+
+// Vulnerabilities
+export async function createVulnerability(vulnerability: InsertVulnerability) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(vulnerabilities).values(vulnerability);
+  return result;
+}
+
+export async function getVulnerabilitiesBySessionId(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(vulnerabilities).where(eq(vulnerabilities.sessionId, sessionId)).orderBy(desc(vulnerabilities.discoveredAt));
+}
+
+export async function getVulnerabilitiesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(vulnerabilities).where(eq(vulnerabilities.userId, userId)).orderBy(desc(vulnerabilities.discoveredAt));
+}
+
+export async function updateVulnerabilityStatus(id: number, status: "confirmed" | "potential" | "false_positive") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(vulnerabilities).set({ status }).where(eq(vulnerabilities.id, id));
+}
+
+// Reports
+export async function createReport(report: InsertReport) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(reports).values(report);
+  return result;
+}
+
+export async function getReportsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(reports).where(eq(reports.userId, userId)).orderBy(desc(reports.createdAt));
+}
+
+export async function getReportsBySessionId(sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db.select().from(reports).where(eq(reports.sessionId, sessionId)).orderBy(desc(reports.createdAt));
+}

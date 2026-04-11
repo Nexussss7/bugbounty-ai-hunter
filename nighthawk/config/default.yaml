@@ -1,0 +1,75 @@
+# NightHawk default configuration.
+# Everything here can be overridden per-engagement in ./nighthawk.yaml
+
+llm:
+  # Backends are tried in order. First one that responds wins.
+  backends:
+    - type: ollama
+      base_url: http://127.0.0.1:11434
+      model: llama3.1:8b
+      temperature: 0.2
+      # Free alternatives to pull:
+      #   ollama pull qwen2.5-coder:7b
+      #   ollama pull mistral-nemo:12b
+      #   ollama pull deepseek-coder-v2:16b
+    - type: openai_compat
+      base_url_env: OPENAI_API_BASE   # e.g. https://api.groq.com/openai/v1
+      api_key_env: OPENAI_API_KEY
+      model_env: NIGHTHAWK_MODEL
+      model_default: llama-3.1-70b-versatile
+      temperature: 0.2
+  context_tokens: 8192
+  max_output_tokens: 1024
+
+agent:
+  max_steps: 120
+  reflection_every: 5
+  phases: [recon, enum, scan, web, exploit, report]
+  aggressiveness: 2           # 1=stealth, 2=normal, 3=loud
+  dry_run: false
+  per_host_rate_limit: 10     # requests/sec max per host (best effort)
+  command_timeout_sec: 900
+  parallelism: 1              # commands in flight at once
+
+safety:
+  require_authorization_file: true
+  destructive_actions_require_human: true
+  max_password_attempts: 25
+  # Commands containing any of these tokens are always blocked, no prompt.
+  hard_blocklist:
+    - "rm -rf /"
+    - ":(){ :|:& };:"
+    - "mkfs."
+    - "dd if=/dev/zero"
+    - "dd if=/dev/random"
+    - "shutdown"
+    - "reboot"
+    - "halt"
+    - "poweroff"
+    - "iptables -F"
+    - "ufw disable"
+    - "chattr +i"
+    - "systemctl stop"
+  # Commands requiring confirmation unless --yolo.
+  soft_blocklist:
+    - "hydra"
+    - "medusa"
+    - "patator"
+    - "msfconsole"
+    - "msfvenom"
+    - "exploit"
+    - "metasploit"
+    - "searchsploit -x"
+    - "wget -O"
+    - "curl -o"
+
+paths:
+  engagement_root: .
+  evidence_dir: evidence
+  reports_dir: reports
+  journal_path: .nighthawk/journal.jsonl
+  db_path: .nighthawk/memory.sqlite3
+
+tui:
+  theme: dark
+  show_banner: true
